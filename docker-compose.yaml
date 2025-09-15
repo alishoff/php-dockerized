@@ -1,0 +1,50 @@
+networks:
+  web:
+    driver: bridge
+
+volumes:
+  dbdata:
+    driver: local
+
+services:
+
+  nginx:
+    image: nginx:stable-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./src:/var/www/app.local
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d:ro
+    restart: unless-stopped
+    depends_on:
+      - php
+      - mysql
+    networks:
+      - web
+
+  php:
+    build:
+      context: ./docker/php
+      dockerfile: php.Dockerfile
+    volumes:
+      - ./src:/var/www/app.local
+      - ./docker/php/conf.d:/usr/local/etc/php/conf.d
+    restart: unless-stopped
+    networks:
+      - web
+
+  mysql:
+    image: mysql:8.0
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - ./docker/mysql/my.cnf:/etc/mysql/my.cnf
+      - dbdata:/var/lib/mysql
+    restart: unless-stopped
+    networks:
+      - web
